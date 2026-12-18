@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b52"><title>My bill</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172033;font:15px/1.4 system-ui,Arial,sans-serif}
+header{background:#123b52;color:#fff;padding:16px}header h1{margin:0;font-size:19px}header div{opacity:.8;font-size:13px;margin-top:2px}
+main{max-width:620px;margin:auto;padding:12px}.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0000000d}
+h2{font-size:17px;margin:0 0 10px}select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;margin:4px 0 12px;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#eaf4f7;border-radius:12px;padding:12px;font-size:13px;color:#64748b}.stat b{display:block;font-size:19px;color:#087e8b;margin-top:3px}.stat.w b{color:#c0392b}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid #e2e8f0}.n{text-align:right}
+.btn{display:block;text-align:center;margin-top:12px;background:#087e8b;color:#fff;text-decoration:none;font-weight:700;padding:13px;border-radius:10px}
+.small{font-size:12px;color:#64748b}
+</style></head><body>
+<header><h1 id="shop">Loading…</h1><div id="who"></div></header>
+<main>
+<div class="card" id="msg">Loading your details…</div>
+<div id="view" style="display:none">
+ <div class="card"><label><b>Month</b></label><select id="mon"></select>
+  <div class="grid"><div class="stat" id="sq">Quantity<b></b></div><div class="stat" id="sb">Bill<b></b></div><div class="stat" id="sp">Paid<b></b></div><div class="stat w" id="sd">Pending<b></b></div></div>
+  <a class="btn" id="upi" style="display:none">Pay pending amount by UPI</a></div>
+ <div class="card"><h2>Deliveries</h2><div id="del"></div></div>
+ <div class="card"><h2>Payments</h2><div id="pay"></div></div>
+ <p class="small" id="upd"></p>
+</div>
+</main>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const r2=n=>Math.round(n*100)/100;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mL=m=>new Date(m+"-01T00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+const dL=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+let P=null;
+function draw(){
+ const m=$("mon").value,x=P.months[m]||{del:[],pay:[]},u=P.type==="Milk"?"L":"copies";
+ const q=r2(x.del.reduce((s,d)=>s+d[1],0)),b=r2(x.del.reduce((s,d)=>s+d[1]*d[2],0)),p=r2(x.pay.reduce((s,d)=>s+d[1],0)),due=r2(b-p);
+ $("sq").lastElementChild?0:0;
+ const set=(id,l,v)=>{$(id).innerHTML=l+"<b>"+esc(v)+"</b>"};
+ set("sq","Quantity",q+" "+u);set("sb","Bill",money(b));set("sp","Paid",money(p));set("sd","Pending",money(Math.max(0,due)));
+ $("del").innerHTML=x.del.length?'<table><tr><th>Date</th><th class="n">Qty</th><th class="n">Amount</th></tr>'+x.del.sort((a,c)=>a[0].localeCompare(c[0])).map(d=>"<tr><td>"+dL(d[0])+'</td><td class="n">'+d[1]+'</td><td class="n">'+money(d[1]*d[2])+"</td></tr>").join("")+"</table>":'<p class="small">No deliveries this month.</p>';
+ $("pay").innerHTML=x.pay.length?'<table>'+x.pay.map(d=>"<tr><td>"+dL(d[0])+"</td><td>"+esc(d[2])+'</td><td class="n">'+money(d[1])+"</td></tr>").join("")+"</table>":'<p class="small">No payments yet.</p>';
+ const a=$("upi");
+ if(P.upi&&due>0.001){a.style.display="block";a.href="upi://pay?pa="+encodeURIComponent(P.upi)+"&pn="+encodeURIComponent(P.shop)+"&am="+due.toFixed(2)+"&cu=INR&tn="+encodeURIComponent(mL(m)+" bill")}else a.style.display="none";
+}
+(async()=>{
+ const t=new URLSearchParams(location.search).get("t");
+ try{
+  if(!t||typeof SUPA_URL!=="string"||SUPA_URL.includes("YOUR"))throw new Error("bad");
+  const r=await fetch(SUPA_URL+"/rest/v1/rpc/get_customer_page",{method:"POST",headers:{apikey:SUPA_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:t})});
+  P=await r.json();if(!r.ok||!P||!P.months)throw new Error("bad");
+ }catch(e){$("shop").textContent="Link not working";$("msg").textContent="This link is not valid, or you are offline. Please ask your milk/newspaper agent to send the link again.";return}
+ $("shop").textContent=P.shop;$("who").textContent=P.name+" · "+P.type;
+ const cur=new Date().toISOString().slice(0,7),ms=Object.keys(P.months);if(!ms.includes(cur))ms.push(cur);
+ ms.sort().reverse();$("mon").innerHTML=ms.map(m=>'<option value="'+m+'">'+mL(m)+"</option>").join("");$("mon").value=cur;
+ $("mon").onchange=draw;$("msg").style.display="none";$("view").style.display="block";
+ $("upd").textContent="Last updated: "+new Date(P.updated).toLocaleString("en-IN");draw();
+})();
+</script></body></html>

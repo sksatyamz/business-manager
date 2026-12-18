@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123b52">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Daily Business Manager</title>
+<style>
+:root{--navy:#123b52;--teal:#087e8b;--bg:#f3f6fa;--ink:#172033;--mut:#64748b;--line:#e2e8f0;--red:#c0392b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,Arial,sans-serif;padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:17px}header small{display:block;opacity:.75;font-size:12px}
+header input{width:auto;margin:0;padding:8px}
+main{max-width:720px;margin:auto;padding:12px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0000000d}
+h2{font-size:17px;margin:0 0 10px}h3{font-size:15px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{border-radius:12px;padding:12px;background:#eaf4f7;font-size:13px;color:var(--mut)}
+.stat b{display:block;font-size:19px;color:var(--teal);margin-top:3px}.stat.warn b{color:var(--red)}
+button{border:0;border-radius:10px;padding:11px 14px;background:var(--teal);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+button.sec2{background:#475569}button.light{background:#e2e8f0;color:var(--ink)}button.danger{background:var(--red)}button.wa{background:#1fa855}
+button.sm{padding:7px 10px;font-size:12px}button.big{width:100%;padding:14px;font-size:15px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;margin:4px 0 11px;background:#fff;font-size:15px}
+label{font-size:13px;font-weight:700}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.small{font-size:12px;color:var(--mut)}.notice{background:#eff6ff;padding:11px;border-radius:10px;font-size:13px;margin:8px 0}
+.notice.warn{background:#fff7ed;color:#9a3412}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}.item .l{min-width:0}.item .l b{display:block}.item .r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;background:#e2e8f0;font-size:11px;font-weight:700;margin-left:4px}
+.pill.m{background:#dbeafe}.pill.n{background:#fef3c7}
+.tap{cursor:pointer}.qty{width:78px;margin:0;padding:8px;text-align:center}
+.sk{opacity:.55}
+.sec{display:none}.sec.on{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:8px 2px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button i{font-style:normal;font-size:20px}nav button.on{color:var(--teal)}
+dialog{border:0;border-radius:16px;padding:16px;width:min(94vw,520px);max-height:90vh}dialog::backdrop{background:#0008}
+.bill{font-size:13px;color:#000}.bill h2{font-size:18px;margin:0}.bill table{width:100%;border-collapse:collapse;margin:10px 0}
+.bill th,.bill td{text-align:left;padding:5px 4px;border-bottom:1px solid #ddd}.bill td.n,.bill th.n{text-align:right}
+.bill .tot td{font-weight:700;border-top:2px solid #000}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}body{background:#fff;padding:0}.bill{page-break-after:always;padding:8px}.bill:last-child{page-break-after:auto}}
+.hb{width:38px;height:38px;border-radius:50%;padding:0;background:#ffffff26;font-size:18px}
+details{border-bottom:1px solid var(--line);padding:9px 0}summary{font-weight:700;cursor:pointer}details p{margin:6px 0 0}
+.dots span{width:8px;height:8px;border-radius:50%;background:#cbd5e1;display:inline-block}.dots span.on{background:var(--teal)}
+</style>
+</head>
+<body>
+<header>
+ <div><h1 id="shopTitle">Daily Business Manager</h1><small>Milk &amp; Newspaper</small></div>
+ <div class="flex" style="flex-wrap:nowrap"><input type="month" id="month" aria-label="Month"><button class="hb" id="helpBtn" aria-label="Help">?</button></div>
+</header>
+<main>
+<section class="sec on" id="home">
+ <div class="grid">
+  <div class="stat">Bills<b id="sBill">₹0</b></div>
+  <div class="stat">Received<b id="sRec">₹0</b></div>
+  <div class="stat warn">Pending<b id="sPend">₹0</b></div>
+  <div class="stat">Customers<b id="sCust">0</b></div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h2>Today</h2>
+  <div id="todayInfo" class="small"></div>
+  <div class="flex" style="margin-top:10px"><button id="goToday" class="big">Open today's delivery list</button></div>
+ </div>
+ <div id="backupWarn"></div>
+ <div class="card"><h2>Milk vs Newspaper (this month)</h2><div id="split"></div></div>
+ <div class="card"><h2>Pending payments</h2><div id="pendList"></div></div>
+ <div class="card" id="installCard" style="display:none"><h2>Install on your phone</h2><p class="small">Add this app to your home screen so it opens like a normal app.</p><button id="installBtn">Install app</button></div>
+</section>
+
+<section class="sec" id="deliver">
+ <div class="card">
+  <div class="flex" style="flex-wrap:nowrap"><button class="light" id="dPrev">◀</button><input type="date" id="dDate" style="margin:0"><button class="light" id="dNext">▶</button></div>
+  <button class="big" id="genDay" style="margin-top:10px">Generate list for all customers</button>
+  <p class="small" id="genInfo"></p>
+ </div>
+ <div class="card"><h2>Deliveries</h2><div id="dList"></div><div id="dTotals" class="notice" style="display:none"></div></div>
+</section>
+
+<section class="sec" id="customers">
+ <div class="card"><button class="big" id="addCust">+ Add customer</button></div>
+ <div class="card"><h2>Customers</h2><input id="cSearch" placeholder="Search by name"><div id="cList"></div></div>
+</section>
+
+<section class="sec" id="bills">
+ <div class="card">
+  <div class="row"><div><label>Business</label><select id="bFilter"><option value="">All</option><option>Milk</option><option>Newspaper</option></select></div>
+  <div style="align-self:end"><button class="sec2 big" id="printAll" style="margin-bottom:11px">Print all bills</button></div></div>
+  <p class="small">Tap a customer to see the bill, record a payment, print/save PDF or send on WhatsApp.</p>
+ </div>
+ <div class="card"><h2>Monthly bills</h2><div id="bList"></div></div>
+</section>
+
+<section class="sec" id="helper">
+ <div class="card">
+  <h2>Helper details</h2>
+  <div class="row"><div><label>Name</label><input id="hName" placeholder="Helper's name"></div>
+  <div><label>Joining date</label><input type="date" id="hStart"></div>
+  <div><label>Monthly salary (₹)</label><input type="number" id="hSal" min="0" step="1"></div>
+  <div><label>Training days</label><input type="number" id="hTrain" min="0" step="1"></div></div>
+  <label>Deduction per absent day (₹) — leave empty for salary ÷ days in month</label><input type="number" id="hPer" min="0" step="0.01">
+  <button id="hSave">Save helper details</button>
+  <p class="small" id="hTrainInfo"></p>
+ </div>
+ <div class="card">
+  <h2 id="hTitle">Pay summary</h2>
+  <div class="grid">
+   <div class="stat">Earned this month<b id="hNet">₹0</b></div>
+   <div class="stat">Absent days<b id="hAbs">0</b></div>
+   <div class="stat">Paid so far<b id="hPaid">₹0</b></div>
+   <div class="stat warn">Balance to pay<b id="hBal">₹0</b></div>
+  </div>
+  <p class="small" id="hDue"></p>
+ </div>
+ <div class="card">
+  <h2>Record payment to helper</h2>
+  <div class="row"><div><label>Amount (₹)</label><input type="number" id="hpAmt" min="0.01" step="0.01"></div>
+  <div><label>Date</label><input type="date" id="hpDate"></div></div>
+  <label>Note (optional)</label><input id="hpNote" placeholder="e.g. advance, salary">
+  <button id="hpSave">Save payment</button>
+  <div id="hpList" style="margin-top:8px"></div>
+ </div>
+ <div class="card">
+  <h2>Attendance</h2>
+  <p class="small">Everyone counts as present. Tap a day to mark absent, tap again to undo. Month follows the selector at the top.</p>
+  <div id="hDays"></div>
+ </div>
+</section>
+
+<section class="sec" id="backup">
+ <div class="card">
+  <h2>Backup</h2>
+  <p class="small" id="lastBackup"></p>
+  <div class="flex"><button id="exp">Download backup</button><button class="sec2" id="shareBk" style="display:none">Share backup</button></div>
+  <p class="small">Keep the backup in WhatsApp saved messages, Google Drive or email. If you clear browser data or change phone, restore it here.</p>
+ </div>
+ <div class="card">
+  <h2>Restore</h2>
+  <p class="small">Works with V5 and V4 backup files. Replaces the data currently in the app.</p>
+  <input type="file" id="bkFile" accept=".json,application/json"><button class="danger" id="imp">Restore backup</button>
+ </div>
+ <div class="card" id="cloudCard">
+  <h2>Cloud account</h2>
+  <div id="cloudOut" style="display:none">
+   <p class="small">Log in to back up automatically and give each customer a private link to see their bill.</p>
+   <label>Email</label><input id="clEmail" type="email" autocomplete="username">
+   <label>Password (at least 6 characters)</label><input id="clPass" type="password" autocomplete="current-password">
+   <div class="flex"><button id="clLogin">Log in</button><button class="light" id="clSignup">Create account</button></div>
+  </div>
+  <div id="cloudIn" style="display:none">
+   <p id="clWho"></p><p class="small" id="clStat"></p>
+   <div class="flex"><button id="clSync">Sync now</button><button class="light" id="clLogout">Log out</button></div>
+   <p class="small">Use one phone per agency for now. Open a customer in the Customers tab to send their link.</p>
+  </div>
+  <div class="notice" id="clOff">Cloud is not set up yet. Add your Supabase details in config.js.</div>
+ </div>
+ <div class="card">
+  <h2>Your details (shown on bills)</h2>
+  <label>Shop / business name</label><input id="setShop" placeholder="e.g. Satyam Milk &amp; Paper">
+  <label>UPI ID (optional)</label><input id="setUpi" placeholder="e.g. name@upi">
+  <button id="saveSet">Save details</button>
+ </div>
+</section>
+</main>
+
+<nav>
+ <button class="on" data-tab="home"><i>🏠</i>Home</button>
+ <button data-tab="deliver"><i>🚚</i>Deliver</button>
+ <button data-tab="customers"><i>👥</i>Customers</button>
+ <button data-tab="bills"><i>🧾</i>Bills</button>
+ <button data-tab="helper"><i>🧑</i>Helper</button>
+ <button data-tab="backup"><i>💾</i>Backup</button>
+</nav>
+
+<dialog id="custDlg">
+ <h2 id="cdTitle">Customer</h2>
+ <div class="row"><div><label>Business</label><select id="cdType"><option>Milk</option><option>Newspaper</option></select></div>
+ <div><label>Name</label><input id="cdName"></div>
+ <div><label>Phone (WhatsApp)</label><input id="cdPhone" type="tel" placeholder="10-digit number"></div>
+ <div><label>Rate per unit (₹)</label><input id="cdRate" type="number" min="0.01" step="0.01"></div>
+ <div><label>Usual daily quantity</label><input id="cdQty" type="number" min="0.01" step="0.01"></div></div>
+ <h3>Pause periods</h3><div id="cdPauses" class="small"></div>
+ <div class="row"><div><label>From</label><input type="date" id="cdFrom"></div><div><label>Until</label><input type="date" id="cdUntil"></div></div>
+ <button class="light sm" id="cdAddPause">Add pause</button>
+ <div id="cdLinkBox" style="display:none"><h3>Customer's private link</h3><div class="flex"><button class="wa sm" id="cdLinkWa">Send on WhatsApp</button><button class="light sm" id="cdLinkCopy">Copy link</button></div><p class="small">The customer sees only their own deliveries, bill and payments. Anyone with the link can view them, so send it only to that customer.</p></div>
+ <div class="flex" style="margin-top:14px"><button id="cdSave">Save</button><button class="light" id="cdCancel">Cancel</button><button class="danger" id="cdDel">Delete</button></div>
+</dialog>
+
+<dialog id="billDlg">
+ <div id="billBody"></div>
+ <h3>Record payment</h3>
+ <div class="row"><div><label>Amount (₹)</label><input type="number" id="pAmt" min="0.01" step="0.01"></div>
+ <div><label>Method</label><select id="pMeth"><option>Cash</option><option>UPI</option></select></div>
+ <div><label>Date</label><input type="date" id="pDate"></div></div>
+ <button id="pSave" class="sm">Save payment</button>
+ <div id="pList" style="margin-top:8px"></div>
+ <div class="flex" style="margin-top:14px"><button id="bPrint" class="sec2">Print / PDF</button><button id="bWa" class="wa">WhatsApp</button><button id="bClose" class="light">Close</button></div>
+</dialog>
+
+<dialog id="guideDlg">
+ <div id="gBody"></div>
+ <div class="dots" id="gDots" style="text-align:center;margin:12px 0;display:flex;gap:6px;justify-content:center"></div>
+ <div class="flex"><button class="light" id="gSkip">Skip</button><button class="light" id="gBack">Back</button><button id="gNext" style="margin-left:auto">Next</button></div>
+</dialog>
+
+<dialog id="helpDlg">
+ <h2>Help &amp; support</h2>
+ <div class="flex"><button class="wa" id="hWa">Chat on WhatsApp</button><button id="hCall">Call us</button></div>
+ <button class="light big" id="hGuide" style="margin-top:10px">Show the guide again</button>
+ <h3>Common questions</h3>
+ <details><summary>How do I add a customer?</summary><p>Customers tab → Add customer. Enter the name, phone, rate per litre or copy, and the usual daily quantity.</p></details>
+ <details><summary>How do I record today's deliveries?</summary><p>Deliver tab → Generate list. Everyone gets their usual quantity. Change a quantity or tap Skip only where it differs.</p></details>
+ <details><summary>A customer is away for some days</summary><p>Customers tab → tap the customer → add a pause with from and until dates. Those days are skipped automatically.</p></details>
+ <details><summary>How do I send a bill?</summary><p>Bills tab → tap the customer → WhatsApp. For a PDF, tap Print / PDF and choose Save as PDF.</p></details>
+ <details><summary>The customer paid me</summary><p>Bills tab → tap the customer → enter the amount under Record payment.</p></details>
+ <details><summary>How do I mark my helper absent?</summary><p>Helper tab → tap the day. It turns red as Absent. Tap again to undo.</p></details>
+ <details><summary>Will I lose my data?</summary><p>Data is kept on this phone only. Download a backup from the Backup tab every week and save it in WhatsApp or Drive. If you change phones, restore it there.</p></details>
+ <details><summary>The numbers or month look wrong</summary><p>Check the month selector at the top of the screen. Bills and the helper's pay follow it.</p></details>
+ <button class="light big" id="hClose" style="margin-top:12px">Close</button>
+</dialog>
+
+<div id="printArea"></div>
+
+<script src="config.js"></script>
+<script>
+const KEY="dailyBusinessManagerV5",OLD=["dailyBusinessManagerV4","dailyBusinessManagerV3","dailyBusinessManagerV2"];
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>ymd(new Date());
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const r2=n=>Math.round(n*100)/100;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const unit=t=>t==="Milk"?"L":"copies";
+const mLabel=m=>new Date(m+"-01T00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+const dLabel=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+const HD={name:"Helper",start:"2027-01-01",salary:2000,train:12,perDay:0,absences:[],payments:[]};
+function genToken(){const a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("")}
+function valid(x){return x&&Array.isArray(x.customers)&&Array.isArray(x.deliveries)&&Array.isArray(x.payments)}
+function norm(x){return{customers:x.customers.map(c=>({...c,defaultQuantity:Number(c.defaultQuantity)||0,pauses:c.pauses||[],phone:c.phone||"",token:c.token||genToken()})),deliveries:x.deliveries.map(d=>({...d,status:d.status||"Delivered"})),payments:x.payments,meta:x.meta||{},helper:{...HD,...(x.helper||{})}}}
+function load(){
+ try{
+  for(const k of [KEY,...OLD]){const v=JSON.parse(localStorage.getItem(k)||"null");if(valid(v))return norm(v)}
+ }catch(e){alert("Existing data could not be read. Restore from a backup if you have one.")}
+ return norm({customers:[],deliveries:[],payments:[]});
+}
+let data=load();
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert("Could not save data. Storage may be full or blocked.")}}
+function save(){saveLocal();schedSync()}
+if(data.customers.length)saveLocal();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+const M=()=>$("month").value||today().slice(0,7);
+const cust=id=>data.customers.find(c=>c.id===Number(id));
+const nameOf=id=>cust(id)?.name||"Unknown";
+const shop=()=>data.meta.shop||"Daily Business Manager";
+const paused=(c,d)=>(c.pauses||[]).some(p=>d>=p.from&&d<=p.until);
+const delivs=(c,m)=>data.deliveries.filter(d=>d.customerId===c.id&&d.date.startsWith(m)&&d.status==="Delivered").sort((a,b)=>a.date.localeCompare(b.date));
+const billFor=(c,m)=>r2(delivs(c,m).reduce((s,d)=>s+d.quantity*d.rate,0));
+const qtyFor=(c,m)=>r2(delivs(c,m).reduce((s,d)=>s+d.quantity,0));
+const paidFor=(c,m)=>r2(data.payments.filter(p=>p.customerId===c.id&&p.month===m).reduce((s,p)=>s+p.amount,0));
+const empty=t=>'<p class="small">'+t+'</p>';
+
+/* navigation */
+function show(tab){
+ document.querySelectorAll(".sec").forEach(s=>s.classList.toggle("on",s.id===tab));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+ window.scrollTo(0,0);render();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.tab));
+
+/* rendering */
+function render(){
+ $("shopTitle").textContent=shop();
+ const m=M();let b=0,p=0,milk=0,paper=0;
+ data.customers.forEach(c=>{const x=billFor(c,m);b+=x;p+=paidFor(c,m);if(c.type==="Milk")milk+=x;else paper+=x});
+ $("sBill").textContent=money(b);$("sRec").textContent=money(p);$("sPend").textContent=money(b-p);$("sCust").textContent=data.customers.length;
+ const td=today(),done=new Set(data.deliveries.filter(d=>d.date===td).map(d=>d.customerId)).size;
+ $("todayInfo").textContent=data.customers.length?(done+" of "+data.customers.length+" customers have a record for today."):"Add your first customer to get started.";
+ $("split").innerHTML='<div class="item"><span>Milk</span><b>'+money(milk)+'</b></div><div class="item"><span>Newspaper</span><b>'+money(paper)+'</b></div>';
+ const pend=data.customers.map(c=>({c,x:r2(billFor(c,m)-paidFor(c,m))})).filter(o=>o.x>0.001).sort((a,b)=>b.x-a.x);
+ $("pendList").innerHTML=pend.length?pend.map(o=>'<div class="item tap" data-bill="'+o.c.id+'"><div class="l"><b>'+esc(o.c.name)+'</b><span class="small">'+o.c.type+'</span></div><b>'+money(o.x)+'</b></div>').join(""):empty("Nothing pending for "+mLabel(m)+".");
+ const lb=data.meta.lastBackup,has=data.customers.length||data.deliveries.length;
+ const days=lb?Math.floor((Date.now()-new Date(lb))/864e5):null;
+ $("backupWarn").innerHTML=has&&(days===null||days>=7)?'<div class="notice warn">'+(days===null?"You have not taken a backup yet.":"Last backup was "+days+" days ago.")+' Open the Backup tab and download one.</div>':"";
+ $("lastBackup").textContent=lb?"Last backup: "+new Date(lb).toLocaleString("en-IN"):"No backup taken yet.";
+ $("setShop").value=data.meta.shop||"";$("setUpi").value=data.meta.upi||"";
+ renderDeliver();renderCust();renderBills();renderHelper();
+}
+function renderDeliver(){
+ const d=$("dDate").value;if(!d)return;
+ const recs=data.deliveries.filter(x=>x.date===d&&cust(x.customerId)).sort((a,b)=>{const A=cust(a.customerId),B=cust(b.customerId);return A.type.localeCompare(B.type)||A.name.localeCompare(B.name)});
+ const missing=data.customers.filter(c=>!recs.some(r=>r.customerId===c.id)).length;
+ $("genInfo").textContent=missing?missing+" customer(s) have no record on this date yet. Paused customers are marked skipped.":"All customers have a record for this date.";
+ $("dList").innerHTML=recs.length?recs.map(r=>{const c=cust(r.customerId),sk=r.status==="Skipped";
+  return '<div class="item'+(sk?' sk':'')+'"><div class="l"><b>'+esc(c.name)+'<span class="pill '+(c.type==="Milk"?'m':'n')+'">'+c.type+'</span></b><span class="small">'+money(r.rate)+' per '+(c.type==="Milk"?'litre':'copy')+'</span></div><div class="flex" style="flex-wrap:nowrap"><input class="qty" type="number" inputmode="decimal" min="0" step="0.5" value="'+r.quantity+'" data-q="'+r.id+'"'+(sk?' disabled':'')+'><button class="sm '+(sk?'light':'sec2')+'" data-t="'+r.id+'">'+(sk?'Deliver':'Skip')+'</button></div></div>'}).join(""):empty("No records for this date. Tap Generate above.");
+ const tot={};recs.filter(r=>r.status==="Delivered").forEach(r=>{const t=cust(r.customerId).type;tot[t]=(tot[t]||0)+r.quantity});
+ const box=$("dTotals");const ks=Object.keys(tot);
+ box.style.display=ks.length?"block":"none";box.textContent=ks.map(k=>k+": "+r2(tot[k])+" "+unit(k)).join("  ·  ");
+}
+function renderCust(){
+ const q=$("cSearch").value.trim().toLowerCase();
+ const l=data.customers.filter(c=>c.name.toLowerCase().includes(q)).sort((a,b)=>a.type.localeCompare(b.type)||a.name.localeCompare(b.name));
+ $("cList").innerHTML=l.length?l.map(c=>'<div class="item tap" data-edit="'+c.id+'"><div class="l"><b>'+esc(c.name)+'<span class="pill '+(c.type==="Milk"?'m':'n')+'">'+c.type+'</span></b><span class="small">'+c.defaultQuantity+' '+unit(c.type)+'/day · '+money(c.rate)+(c.phone?' · '+esc(c.phone):'')+'</span></div><span>›</span></div>').join(""):empty("No customers yet.");
+}
+function renderBills(){
+ const m=M(),f=$("bFilter").value;
+ const l=data.customers.filter(c=>!f||c.type===f).sort((a,b)=>a.type.localeCompare(b.type)||a.name.localeCompare(b.name));
+ $("bList").innerHTML=l.length?l.map(c=>{const b=billFor(c,m),p=paidFor(c,m),x=r2(b-p);
+  return '<div class="item tap" data-bill="'+c.id+'"><div class="l"><b>'+esc(c.name)+'</b><span class="small">'+c.type+' · '+qtyFor(c,m)+' '+unit(c.type)+'</span></div><div class="r"><b>'+money(b)+'</b><span class="small" style="color:'+(x>0.001?'#c0392b':'#087e8b')+'">'+(b===0?'No bill':x>0.001?'Pending '+money(x):'Paid')+'</span></div></div>'}).join(""):empty("No customers.");
+}
+
+/* events (delegated) */
+document.addEventListener("click",e=>{
+ const bl=e.target.closest("[data-bill]");if(bl){openBill(Number(bl.dataset.bill));return}
+ const ed=e.target.closest("[data-edit]");if(ed){openCust(Number(ed.dataset.edit));return}
+ const t=e.target.closest("[data-t]");if(t)toggleRec(Number(t.dataset.t));
+ const pd=e.target.closest("[data-delpay]");if(pd&&confirm("Delete this payment?")){data.payments=data.payments.filter(p=>p.id!==Number(pd.dataset.delpay));save();fillBill();render()}
+ const dp=e.target.closest("[data-delpause]");if(dp){edPauses.splice(Number(dp.dataset.delpause),1);drawPauses()}
+});
+document.addEventListener("change",e=>{
+ const q=e.target.dataset&&e.target.dataset.q;if(!q)return;
+ const r=data.deliveries.find(x=>x.id===Number(q)),v=Number(e.target.value);
+ if(!r)return;if(!Number.isFinite(v)||v<=0){alert("Enter a quantity above 0, or tap Skip.");e.target.value=r.quantity;return}
+ r.quantity=v;save();render();
+});
+function toggleRec(id){
+ const r=data.deliveries.find(x=>x.id===id);if(!r)return;const c=cust(r.customerId);
+ if(r.status==="Delivered"){r.status="Skipped";r.quantity=0}
+ else{if(paused(c,r.date)&&!confirm(c.name+" is paused on this date. Deliver anyway?"))return;r.status="Delivered";r.quantity=c.defaultQuantity;r.rate=c.rate}
+ save();render();
+}
+$("goToday").onclick=()=>{$("dDate").value=today();show("deliver")};
+$("genDay").onclick=()=>{
+ const date=$("dDate").value;if(!date)return;let n=0;
+ data.customers.forEach(c=>{
+  if(data.deliveries.some(d=>d.customerId===c.id&&d.date===date))return;
+  const p=paused(c,date);
+  data.deliveries.push({id:Date.now()+n,customerId:c.id,date,quantity:p?0:c.defaultQuantity,rate:c.rate,status:p?"Skipped":"Delivered"});n++;
+ });
+ save();render();
+};
+const shift=k=>{const d=new Date($("dDate").value+"T00:00");d.setDate(d.getDate()+k);$("dDate").value=ymd(d);render()};
+$("dPrev").onclick=()=>shift(-1);$("dNext").onclick=()=>shift(1);
+["dDate","month","bFilter"].forEach(id=>$(id).addEventListener("change",render));
+$("cSearch").addEventListener("input",renderCust);
+
+/* customer dialog */
+let edId=null,edPauses=[];
+function drawPauses(){
+ $("cdPauses").innerHTML=edPauses.length?edPauses.map((p,i)=>'<div class="item"><span>'+dLabel(p.from)+' to '+dLabel(p.until)+'</span><button class="light sm" data-delpause="'+i+'">Remove</button></div>').join(""):"No pauses.";
+}
+function openCust(id){
+ const c=id?cust(id):null;edId=id||null;edPauses=c?c.pauses.map(p=>({...p})):[];
+ $("cdTitle").textContent=c?"Edit customer":"Add customer";
+ $("cdType").value=c?c.type:"Milk";$("cdName").value=c?c.name:"";$("cdPhone").value=c?c.phone:"";
+ $("cdRate").value=c?c.rate:"";$("cdQty").value=c?c.defaultQuantity:"";$("cdFrom").value="";$("cdUntil").value="";
+ $("cdDel").style.display=c?"":"none";$("cdLinkBox").style.display=(c&&getAuth())?"":"none";drawPauses();$("custDlg").showModal();
+}
+$("addCust").onclick=()=>openCust(null);
+$("cdCancel").onclick=()=>$("custDlg").close();
+$("cdAddPause").onclick=()=>{
+ const f=$("cdFrom").value,u=$("cdUntil").value;if(!f||!u||u<f){alert("Choose valid pause dates.");return}
+ edPauses.push({from:f,until:u});$("cdFrom").value="";$("cdUntil").value="";drawPauses();
+};
+$("cdSave").onclick=()=>{
+ const name=$("cdName").value.trim(),rate=Number($("cdRate").value),qty=Number($("cdQty").value);
+ if(!name||!(rate>0)||!(qty>0)){alert("Enter a name, a rate and a usual quantity above 0.");return}
+ const o={type:$("cdType").value,name,phone:$("cdPhone").value.trim(),rate,defaultQuantity:qty,pauses:edPauses};
+ if(edId)Object.assign(cust(edId),o);else data.customers.push({id:Date.now(),token:genToken(),...o});
+ save();$("custDlg").close();render();
+};
+$("cdDel").onclick=()=>{
+ const c=cust(edId);
+ if(data.deliveries.some(d=>d.customerId===c.id)||data.payments.some(p=>p.customerId===c.id)){alert("This customer has delivery or payment history, so it can't be deleted. Use a pause instead.");return}
+ if(confirm("Delete "+c.name+"?")){data.customers=data.customers.filter(x=>x.id!==c.id);save();$("custDlg").close();render()}
+};
+
+/* bills */
+let curBill=null;
+function billHTML(c,m){
+ const ds=delivs(c,m),b=billFor(c,m),p=paidFor(c,m),skipped=data.deliveries.filter(d=>d.customerId===c.id&&d.date.startsWith(m)&&d.status==="Skipped").length;
+ return '<div class="bill"><h2>'+esc(shop())+'</h2><div>'+c.type+' bill · '+mLabel(m)+'</div><div><b>'+esc(c.name)+'</b>'+(c.phone?' · '+esc(c.phone):'')+'</div>'+
+ '<table><tr><th>Date</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr>'+
+ (ds.length?ds.map(d=>'<tr><td>'+dLabel(d.date)+'</td><td class="n">'+d.quantity+'</td><td class="n">'+money(d.rate)+'</td><td class="n">'+money(d.quantity*d.rate)+'</td></tr>').join(""):'<tr><td colspan="4">No deliveries this month.</td></tr>')+
+ '<tr class="tot"><td>Total</td><td class="n">'+qtyFor(c,m)+' '+unit(c.type)+'</td><td></td><td class="n">'+money(b)+'</td></tr></table>'+
+ '<div>Paid: '+money(p)+' · <b>Pending: '+money(r2(b-p))+'</b></div>'+(skipped?'<div class="small">Days not delivered: '+skipped+'</div>':'')+
+ (data.meta.upi&&b-p>0.001?'<div>Pay by UPI: '+esc(data.meta.upi)+'</div>':'')+'</div>';
+}
+function fillBill(){
+ const c=cust(curBill),m=M();if(!c)return;
+ $("billBody").innerHTML=billHTML(c,m);
+ const pay=data.payments.filter(p=>p.customerId===c.id&&p.month===m).sort((a,b)=>b.date.localeCompare(a.date));
+ $("pList").innerHTML=pay.map(p=>'<div class="item"><span>'+dLabel(p.date)+' · '+p.method+' · <b>'+money(p.amount)+'</b></span><button class="danger sm" data-delpay="'+p.id+'">Delete</button></div>').join("");
+ const due=r2(billFor(c,m)-paidFor(c,m));$("pAmt").value=due>0?due:"";
+}
+function openBill(id){curBill=id;$("pDate").value=today();fillBill();$("billDlg").showModal()}
+$("pSave").onclick=()=>{
+ const c=cust(curBill),m=M(),amt=Number($("pAmt").value),date=$("pDate").value;
+ if(!(amt>0)||!date){alert("Enter a valid amount and date.");return}
+ const due=r2(billFor(c,m)-paidFor(c,m));
+ if(amt>due+0.001){alert("Remaining bill is "+money(Math.max(0,due))+". Advance payments are not enabled.");return}
+ data.payments.push({id:Date.now(),customerId:c.id,month:m,amount:amt,method:$("pMeth").value,date});
+ save();fillBill();render();
+};
+$("bClose").onclick=()=>$("billDlg").close();
+function printHTML(h){$("printArea").innerHTML=h;setTimeout(()=>window.print(),100)}
+$("bPrint").onclick=()=>printHTML(billHTML(cust(curBill),M()));
+$("printAll").onclick=()=>{
+ const m=M(),f=$("bFilter").value,l=data.customers.filter(c=>(!f||c.type===f)&&billFor(c,m)>0);
+ if(!l.length){alert("No bills to print for this month.");return}
+ printHTML(l.map(c=>billHTML(c,m)).join(""));
+};
+$("bWa").onclick=()=>{
+ const c=cust(curBill),m=M(),b=billFor(c,m),p=paidFor(c,m);
+ let t="Hello "+c.name+",\nYour "+c.type.toLowerCase()+" bill for "+mLabel(m)+":\nTotal: "+qtyFor(c,m)+" "+unit(c.type)+"\nAmount: "+money(b)+"\nPaid: "+money(p)+"\nPending: "+money(r2(b-p));
+ if(b-p>0.001&&data.meta.upi)t+="\nPay by UPI: "+data.meta.upi;
+ t+="\nThank you! - "+shop();
+ let n=c.phone.replace(/\D/g,"");if(n.length===11&&n[0]==="0")n=n.slice(1);if(n.length===10)n="91"+n;
+ window.open("https://wa.me/"+n+"?text="+encodeURIComponent(t),"_blank");
+};
+
+/* backup */
+function backupFile(){
+ const blob=new Blob([JSON.stringify({app:"Daily Business Manager",version:5,exportedAt:new Date().toISOString(),data},null,2)],{type:"application/json"});
+ return new File([blob],"business-backup-"+today()+".json",{type:"application/json"});
+}
+$("exp").onclick=()=>{
+ const f=backupFile(),u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;a.click();URL.revokeObjectURL(u);
+ data.meta.lastBackup=new Date().toISOString();save();render();
+};
+if(navigator.canShare&&navigator.canShare({files:[new File(["x"],"x.json",{type:"application/json"})]}))$("shareBk").style.display="";
+$("shareBk").onclick=async()=>{
+ try{await navigator.share({files:[backupFile()],title:"Business backup"});data.meta.lastBackup=new Date().toISOString();save();render()}catch(e){}
+};
+$("imp").onclick=()=>{
+ const f=$("bkFile").files[0];if(!f){alert("Choose a backup file first.");return}
+ const r=new FileReader();
+ r.onload=()=>{
+  try{
+   const p=JSON.parse(r.result),inc=p.data||p;
+   if(!valid(inc))throw new Error("Not a valid backup file");
+   if(!confirm("Replace current data with this backup?"))return;
+   data=norm(inc);save();render();alert("Backup restored: "+data.customers.length+" customers, "+data.deliveries.length+" delivery records.");
+  }catch(e){alert("Could not restore: "+e.message)}
+ };
+ r.readAsText(f);
+};
+$("saveSet").onclick=()=>{data.meta.shop=$("setShop").value.trim();data.meta.upi=$("setUpi").value.trim();save();render();alert("Details saved.")};
+
+
+/* helper */
+const addDays=(d,k)=>{const x=new Date(d+"T00:00");x.setDate(x.getDate()+k);return ymd(x)};
+const hPer=(h,dim)=>h.perDay>0?h.perDay:h.salary/dim;
+function hCalc(m){
+ const h=data.helper,[y,mo]=m.split("-").map(Number),dim=new Date(y,mo,0).getDate();
+ let elig=0;for(let d=1;d<=dim;d++)if(m+"-"+pad(d)>=h.start)elig++;
+ const absn=h.absences.filter(a=>a.startsWith(m)&&a>=h.start).length;
+ const gross=r2(h.salary*elig/dim),ded=r2(absn*hPer(h,dim));
+ const net=Math.max(0,r2(gross-ded)),paid=r2(h.payments.filter(p=>p.month===m).reduce((s,p)=>s+p.amount,0));
+ return{h,y,mo,dim,elig,absn,net,paid,bal:r2(net-paid)};
+}
+function renderHelper(){
+ const m=M(),c=hCalc(m),h=c.h;
+ $("hName").value=h.name;$("hStart").value=h.start;$("hSal").value=h.salary;$("hTrain").value=h.train;$("hPer").value=h.perDay||"";
+ $("hTrainInfo").textContent=h.train>0?"Training: "+dLabel(h.start)+" to "+dLabel(addDays(h.start,h.train-1))+" ("+h.train+" days).":"No training period set.";
+ $("hTitle").textContent=h.name+" · "+mLabel(m);
+ $("hNet").textContent=money(c.net);$("hAbs").textContent=c.absn;$("hPaid").textContent=money(c.paid);$("hBal").textContent=money(Math.max(0,c.bal));
+ const due=ymd(new Date(c.y,c.mo,1));
+ $("hDue").textContent=c.elig===0?"Joining date is after this month.":"Salary for this month is due on "+dLabel(due)+" "+due.slice(0,4)+". Shows full-month pay less absent days so far.";
+ const td=today(),tEnd=addDays(h.start,h.train-1);
+ let rows="";
+ for(let d=1;d<=c.dim;d++){
+  const ds=m+"-"+pad(d);if(ds<h.start)continue;
+  const ab=h.absences.includes(ds),tr=h.train>0&&ds<=tEnd;
+  const wd=new Date(ds+"T00:00").toLocaleDateString("en-IN",{weekday:"short"});
+  rows+='<div class="item tap'+(ab?' sk':'')+'" data-ab="'+ds+'"><div class="l"><b>'+dLabel(ds)+' <span class="small">'+wd+'</span>'+(tr?'<span class="pill">Training</span>':'')+(ds===td?'<span class="pill m">Today</span>':'')+'</b></div><button class="sm '+(ab?'danger':'light')+'">'+(ab?'Absent':'Present')+'</button></div>';
+ }
+ $("hDays").innerHTML=rows||empty("No days to show for this month.");
+ const pay=h.payments.filter(p=>p.month===m).sort((a,b)=>b.date.localeCompare(a.date));
+ $("hpList").innerHTML=pay.map(p=>'<div class="item"><span>'+dLabel(p.date)+' · <b>'+money(p.amount)+'</b>'+(p.note?' · '+esc(p.note):'')+'</span><button class="danger sm" data-hdel="'+p.id+'">Delete</button></div>').join("");
+}
+document.addEventListener("click",e=>{
+ const a=e.target.closest("[data-ab]");
+ if(a){const d=a.dataset.ab,l=data.helper.absences,i=l.indexOf(d);if(i>=0)l.splice(i,1);else l.push(d);save();renderHelper();return}
+ const x=e.target.closest("[data-hdel]");
+ if(x&&confirm("Delete this payment?")){data.helper.payments=data.helper.payments.filter(p=>p.id!==Number(x.dataset.hdel));save();renderHelper()}
+});
+$("hSave").onclick=()=>{
+ const sal=Number($("hSal").value),tr=Number($("hTrain").value||0),per=Number($("hPer").value||0),st=$("hStart").value;
+ if(!st||!(sal>=0)||!(tr>=0)||!(per>=0)){alert("Enter a joining date, salary and valid numbers.");return}
+ Object.assign(data.helper,{name:$("hName").value.trim()||"Helper",start:st,salary:sal,train:tr,perDay:per});save();renderHelper();
+};
+$("hpSave").onclick=()=>{
+ const amt=Number($("hpAmt").value),date=$("hpDate").value;
+ if(!(amt>0)||!date){alert("Enter a valid amount and date.");return}
+ data.helper.payments.push({id:Date.now(),month:M(),date,amount:amt,note:$("hpNote").value.trim()});
+ $("hpAmt").value="";$("hpNote").value="";save();renderHelper();
+};
+$("hpDate").value=today();
+
+
+/* guide + help */
+const SUPPORT_PHONE="91XXXXXXXXXX";
+const GUIDE=[
+ {i:"👋",t:"Welcome",d:"This app keeps your milk and newspaper deliveries, bills, payments and helper's attendance in one place. A quick tour takes under a minute."},
+ {i:"👥",t:"1. Add your customers",d:"Open the <b>Customers</b> tab and tap Add customer. Enter the rate and the usual daily quantity once. Add a phone number to send bills on WhatsApp."},
+ {i:"🚚",t:"2. Daily deliveries",d:"Each morning open <b>Deliver</b> and tap Generate list. Change a quantity or tap Skip only for the customers who differ."},
+ {i:"🧾",t:"3. Bills and payments",d:"In <b>Bills</b>, tap a customer to see the month's bill. Record payments, send it on WhatsApp, or save it as a PDF."},
+ {i:"🧑",t:"4. Your helper",d:"The <b>Helper</b> tab tracks attendance and what you owe him. Tap a day to mark him absent."},
+ {i:"💾",t:"5. Keep a backup",d:"Your data is stored on this phone. Open <b>Backup</b> every week and download a file, so nothing is lost if the phone is. Tap the <b>?</b> button any time for help."}
+];
+let gi=0;
+function drawGuide(){
+ const g=GUIDE[gi];
+ $("gBody").innerHTML='<div style="text-align:center;font-size:46px">'+g.i+'</div><h2 style="text-align:center">'+g.t+'</h2><p>'+g.d+'</p>';
+ $("gDots").innerHTML=GUIDE.map((_,k)=>'<span class="'+(k===gi?'on':'')+'"></span>').join("");
+ $("gBack").style.visibility=gi?"visible":"hidden";
+ $("gNext").textContent=gi===GUIDE.length-1?"Get started":"Next";
+}
+function openGuide(){gi=0;drawGuide();$("guideDlg").showModal()}
+$("gNext").onclick=()=>{if(gi<GUIDE.length-1){gi++;drawGuide()}else $("guideDlg").close()};
+$("gBack").onclick=()=>{if(gi>0){gi--;drawGuide()}};
+$("gSkip").onclick=()=>$("guideDlg").close();
+$("guideDlg").addEventListener("close",()=>{try{localStorage.setItem("dbmGuideDone","1")}catch(e){}});
+$("helpBtn").onclick=()=>$("helpDlg").showModal();
+$("hClose").onclick=()=>$("helpDlg").close();
+$("hGuide").onclick=()=>{$("helpDlg").close();openGuide()};
+const supportOk=()=>{if(/^\d{10,13}$/.test(SUPPORT_PHONE))return true;alert("Support number is not set in this app yet.");return false};
+$("hWa").onclick=()=>{if(supportOk())window.open("https://wa.me/"+SUPPORT_PHONE+"?text="+encodeURIComponent("Hi, I need help with Daily Business Manager."),"_blank")};
+$("hCall").onclick=()=>{if(supportOk())location.href="tel:+"+SUPPORT_PHONE};
+try{if(!localStorage.getItem("dbmGuideDone"))openGuide()}catch(e){}
+
+
+/* cloud */
+function cloudOn(){return typeof SUPA_URL==="string"&&SUPA_URL.startsWith("https://")&&!SUPA_URL.includes("YOUR")&&typeof SUPA_KEY==="string"}
+function getAuth(){try{return JSON.parse(localStorage.getItem("dbmAuth")||"null")}catch(e){return null}}
+function setAuth(a){if(a)localStorage.setItem("dbmAuth",JSON.stringify(a));else localStorage.removeItem("dbmAuth")}
+function mkSess(j){return{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,user:{id:j.user.id,email:j.user.email}}}
+function setStat(t){$("clStat").textContent=t}
+function drawCloud(){
+ const on=cloudOn(),a=getAuth();
+ $("clOff").style.display=on?"none":"";$("cloudOut").style.display=on&&!a?"":"none";$("cloudIn").style.display=on&&a?"":"none";
+ if(a)$("clWho").textContent="Logged in as "+a.user.email;
+}
+async function accessToken(){
+ let a=getAuth();if(!a)throw new Error("Not logged in");
+ if(a.expires_at-Date.now()<60000){
+  const r=await fetch(SUPA_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SUPA_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:a.refresh_token})});
+  const j=await r.json();if(!r.ok){setAuth(null);drawCloud();throw new Error("Session expired. Please log in again.")}
+  a=mkSess(j);setAuth(a);
+ }
+ return a.access_token;
+}
+async function sb(path,opt,anon){
+ opt=opt||{};const h={apikey:SUPA_KEY,"Content-Type":"application/json",...(opt.headers||{})};
+ if(!anon)h.Authorization="Bearer "+await accessToken();
+ const r=await fetch(SUPA_URL+path,{...opt,headers:h});
+ const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+ if(!r.ok)throw new Error((j&&(j.msg||j.message||j.error_description||j.error_code||j.error))||"Error "+r.status);
+ return j;
+}
+function pagePayload(c){
+ const months={};const mm=m=>months[m]=months[m]||{del:[],pay:[]};
+ data.deliveries.filter(d=>d.customerId===c.id&&d.status==="Delivered").forEach(d=>mm(d.date.slice(0,7)).del.push([d.date,d.quantity,d.rate]));
+ data.payments.filter(p=>p.customerId===c.id).forEach(p=>mm(p.month).pay.push([p.date,p.amount,p.method]));
+ return{shop:shop(),upi:data.meta.upi||"",name:c.name,type:c.type,months,updated:new Date().toISOString()};
+}
+async function pushCloud(){
+ const a=getAuth();if(!a||!cloudOn())return;
+ const at=new Date().toISOString();data.meta.cloudAt=at;saveLocal();
+ const up={method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"}};
+ await sb("/rest/v1/agencies?on_conflict=owner_id",{...up,body:JSON.stringify({owner_id:a.user.id,data,updated_at:at})});
+ const pages=data.customers.map(c=>({token:c.token,owner_id:a.user.id,payload:pagePayload(c),updated_at:at}));
+ if(pages.length)await sb("/rest/v1/customer_pages?on_conflict=token",{...up,body:JSON.stringify(pages)});
+ const have=await sb("/rest/v1/customer_pages?owner_id=eq."+a.user.id+"&select=token"),keep=new Set(data.customers.map(c=>c.token));
+ for(const r of have||[])if(!keep.has(r.token))await sb("/rest/v1/customer_pages?token=eq."+encodeURIComponent(r.token),{method:"DELETE"});
+ setStat("Synced "+new Date(at).toLocaleString("en-IN"));
+}
+var syncT=null;
+function schedSync(){if(!cloudOn()||!getAuth())return;clearTimeout(syncT);syncT=setTimeout(syncSafe,4000);setStat("Waiting to sync…")}
+async function syncSafe(){syncT=null;setStat("Syncing…");try{await pushCloud()}catch(e){setStat("Sync failed: "+e.message+". It will retry on your next change.")}}
+window.addEventListener("online",schedSync);
+async function afterLogin(){
+ drawCloud();setStat("Syncing…");
+ try{
+  const a=getAuth(),rows=await sb("/rest/v1/agencies?owner_id=eq."+a.user.id+"&select=data");
+  if(rows&&rows.length&&valid(rows[0].data)){
+   const hasLocal=data.customers.length||data.deliveries.length;
+   if(!hasLocal||confirm("Found saved data in your cloud account.\n\nOK = use the cloud data on this phone\nCancel = keep this phone's data and replace the cloud copy")){data=norm(rows[0].data);saveLocal()}
+  }
+  await pushCloud();render();
+ }catch(e){setStat("Sync failed: "+e.message)}
+}
+async function authCall(kind){
+ const email=$("clEmail").value.trim(),pw=$("clPass").value;
+ if(!email||pw.length<6){alert("Enter your email and a password of at least 6 characters.");return}
+ try{
+  const j=await sb(kind==="up"?"/auth/v1/signup":"/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email,password:pw})},true);
+  if(!j||!j.access_token){alert("Account created. Check your email to confirm it, then log in.");return}
+  setAuth(mkSess(j));$("clPass").value="";await afterLogin();
+ }catch(e){alert(e.message)}
+}
+$("clLogin").onclick=()=>authCall("in");$("clSignup").onclick=()=>authCall("up");
+$("clSync").onclick=syncSafe;
+$("clLogout").onclick=()=>{if(confirm("Log out? Your data stays on this phone.")){setAuth(null);drawCloud()}};
+const custLink=c=>new URL("customer.html?t="+c.token,location.href).href;
+$("cdLinkCopy").onclick=async()=>{const l=custLink(cust(edId));try{await navigator.clipboard.writeText(l);alert("Link copied.")}catch(e){prompt("Copy this link:",l)}};
+$("cdLinkWa").onclick=async()=>{
+ const c=cust(edId);if(syncT){clearTimeout(syncT);await syncSafe()}
+ const t="Hello "+c.name+", you can see your "+c.type.toLowerCase()+" deliveries, bill and payments anytime here:\n"+custLink(c)+"\n- "+shop();
+ let n=c.phone.replace(/\D/g,"");if(n.length===11&&n[0]==="0")n=n.slice(1);if(n.length===10)n="91"+n;
+ location.href="https://wa.me/"+n+"?text="+encodeURIComponent(t);
+};
+drawCloud();
+
+/* PWA */
+let deferred=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("installCard").style.display=""});
+$("installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("installCard").style.display="none"};
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+$("month").value=today().slice(0,7);$("dDate").value=today();
+render();
+</script>
+</body>
+</html>
